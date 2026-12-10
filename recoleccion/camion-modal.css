@@ -158,6 +158,7 @@ html.rcm-lock{overflow:hidden}
 .rcm-day .rcm-d small{display:none}
 .rcm-day .rcm-x{font-size:.76rem;color:var(--rcm-muted)}
 .rcm-day .rcm-x.trash{color:var(--rcm-late)}
+.rcm-day .rcm-x.late{color:var(--rcm-late);font-weight:600}
 .rcm-rule{margin-top:20px!important;font-size:.84rem;color:var(--rcm-muted)}
 .rcm-rule b{color:var(--rcm-ink)}
 

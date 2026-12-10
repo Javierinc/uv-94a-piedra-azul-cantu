@@ -149,7 +149,7 @@
           </div>
         </div>
         <div class="rcm-scroll" id="rcm-scroll" tabindex="0" aria-label="Línea de retiros. Desliza para ver más días."><div class="rcm-tl" id="rcm-tl" role="list"></div></div>
-        <div class="rcm-key">${[['ok','check','Pasó'],['late','check','Pasó tarde'],['hol','flag','Feriado, no pasó'],['bad','close','No pasó'],['plan','schedule','Por venir']]
+        <div class="rcm-key">${[['ok','check','Pasó a tiempo'],['late','check','Pasó con atraso'],['bad','close','No pasó'],['hol','flag','No pasó: feriado'],['pending','priority','Aún no pasa'],['plan','schedule','Por venir']]
           .map(([c, i, t]) => `<span><i class="rcm-dot ${c}">${ic(i)}</i>${t}</span>`).join('')}
           <span><i class="rcm-ln" style="background:var(--rcm-late)"></i>Más de 4 días con basura</span>
           <span><i class="rcm-ln" style="background:var(--rcm-bad)"></i>7 días o más</span>
@@ -159,7 +159,7 @@
       <b class="rcm-st-title">Cómo ha cumplido el camión</b>
       <p class="rcm-st-sub" id="rcm-st-range"></p>
       <div id="rcm-stats"></div>
-      <p class="rcm-rule"><b>Cómo contamos.</b> Un retiro es <b>a tiempo</b> si el camión pasa el mismo lunes o jueves. Si pasa después, cuenta como <b>atraso</b>, también cuando el motivo es un feriado: ese día la basura igual queda en la calle. Lo normal es esperar 3 días (de lunes a jueves) o 4 (de jueves a lunes).</p>`;
+      <p class="rcm-rule"><b>Cómo contamos.</b> Contamos por día, no por hora. Cada lunes y jueves puede quedar <b>a tiempo</b> (el camión pasó ese día) o <b>no pasó</b>. Si después pasa otro día, ese día queda como <b>pasó con atraso</b>, y el atraso son los días desde el lunes o jueves que tocaba: si tocaba el jueves y pasó el sábado, son 2 días de atraso. Si no pasa antes del siguiente día de retiro, el retiro se cuenta como perdido. Un feriado no mueve el día que tocaba, porque la basura igual queda en la calle. Lo normal es esperar 3 días (de lunes a jueves) o 4 (de jueves a lunes).</p>`;
     renderNow(st); renderLine(st); renderTrio(st); renderStats(st);
     const scroller = $('#rcm-scroll');
     scroller.addEventListener('scroll', updateBtns, {passive: true});
@@ -172,8 +172,8 @@
     const {today: now, last, overdue, dueToday, upcoming} = st;
     let title, text;
     if (overdue) {
-      title = 'Lleva ' + days(overdue.delay) + ' de atraso';
-      text = `Tenía que pasar el ${wd(overdue.sched)} ${dm(overdue.sched)}${overdue.holiday ? ' (feriado)' : ''} y todavía no hay reporte.`;
+      title = `No pasó el ${wd(overdue.sched)} ${dn(overdue.sched)}${overdue.holiday ? ' (feriado)' : ''}`;
+      text = `Lleva ${days(overdue.delay)} de atraso y todavía no hay reporte de que haya pasado.`;
     } else if (dueToday && dueToday.holiday) {
       title = 'Hoy es feriado y el camión no pasa';
       text = `${esc(dueToday.holiday)}. La basura sigue en la calle. Debería pasar mañana, ${wd(add(now, 1))} ${dn(add(now, 1))}.`;
@@ -210,14 +210,14 @@
     if (n.picks.length) {
       const p = n.picks[0];
       const sub = p.partial ? 'solo algunos tramos' : p.res === 'quedo_basura' ? 'quedó basura' : '';
-      if (p.delay > 0) return {dot: 'late', icon: 'check', cls: 'late', lbl: `Pasó ${days(p.delay)} tarde`, sub: p.holiday ? 'por feriado' : 'del ' + ws(p.sched) + ' ' + dn(p.sched)};
+      if (p.delay > 0) return {dot: 'late', icon: 'check', cls: 'late', lbl: 'Pasó con atraso', sub: `${days(p.delay)} de atraso`, aria: `tocaba el ${wd(p.sched)} ${dn(p.sched)}`};
       return {dot: 'ok', icon: 'check', cls: 'ok', lbl: 'Pasó', sub};
     }
     const t = n.turn;
     if (t) {
-      if (t.state === 'late') return t.holiday ? {dot: 'hol', icon: 'flag', cls: 'hol', lbl: 'Feriado', sub: 'no pasó'} : {dot: 'bad', icon: 'close', cls: 'bad', lbl: 'No pasó', sub: 'pasó el ' + ws(t.fecha)};
-      if (t.state === 'missed') return {dot: 'bad', icon: 'close', cls: 'bad', lbl: 'No pasó', sub: t.holiday ? 'feriado' : ''};
-      if (t.state === 'overdue') return {dot: 'pending', icon: 'priority', cls: 'bad', lbl: 'No ha pasado', sub: days(t.delay) + ' tarde'};
+      if (t.state === 'late') return t.holiday ? {dot: 'hol', icon: 'flag', cls: 'hol', lbl: 'No pasó', sub: 'feriado'} : {dot: 'bad', icon: 'close', cls: 'bad', lbl: 'No pasó', sub: 'pasó el ' + ws(t.fecha)};
+      if (t.state === 'missed') return t.holiday ? {dot: 'hol', icon: 'flag', cls: 'hol', lbl: 'No pasó', sub: 'feriado'} : {dot: 'bad', icon: 'close', cls: 'bad', lbl: 'No pasó', sub: ''};
+      if (t.state === 'overdue') return {dot: 'pending', icon: 'priority', cls: 'bad', lbl: 'No pasó', sub: 'aún no pasa'};
       if (t.state === 'today') return t.holiday ? {dot: 'hol', icon: 'flag', cls: 'hol', lbl: 'Feriado', sub: 'no pasa'} : {dot: 'plan', icon: 'schedule', cls: 'plan', lbl: 'Toca hoy', sub: ''};
       if (t.state === 'future') return t.holiday ? {dot: 'hol-future', icon: 'flag', cls: 'hol', lbl: 'Feriado', sub: 'puede no pasar'} : {dot: 'plan', icon: 'schedule', cls: 'plan', lbl: 'Por venir', sub: ''};
     }
@@ -231,7 +231,7 @@
     $('#rcm-tl').innerHTML = nodes.map(n => {
       const d = describe(n), mo = ms(n.date) !== lastMonth ? ms(n.date) : '';
       lastMonth = ms(n.date);
-      const aria = [cap(wd(n.date)) + ' ' + dm(n.date), n.isToday ? 'hoy' : '', d.lbl, d.sub].filter(Boolean).join(', ');
+      const aria = [cap(wd(n.date)) + ' ' + dm(n.date), n.isToday ? 'hoy' : '', d.lbl, d.sub, d.aria].filter(Boolean).join(', ');
       return `<div class="rcm-col${n.isToday ? ' is-today' : ''}" data-date="${n.date}" role="listitem" aria-label="${aria}">
         <span class="rcm-tag">${n.isToday ? 'HOY' : ''}</span>
         <span class="rcm-wd">${ws(n.date)}</span><span class="rcm-dn">${dn(n.date)}</span><span class="rcm-mo">${mo}</span>
@@ -298,7 +298,7 @@
   /* ---------- Anterior · Último · Próximo ---------- */
   function chipFor(t) {
     if (t.state === 'ontime') return `<span class="rcm-chip ok">${ic('check')}A tiempo</span>`;
-    if (t.state === 'late') return `<span class="rcm-chip late">${days(t.delay)} tarde${t.holiday ? ' · feriado' : ''}</span>`;
+    if (t.state === 'late') return `<span class="rcm-chip late">${days(t.delay)} de atraso${t.holiday ? ' · feriado' : ''}</span>`;
     return '';
   }
   function renderTrio(st) {
@@ -337,9 +337,9 @@
     }
     $('#rcm-stats').innerHTML = `
       <div class="rcm-kpis">
-        ${kpi(count('ontime') + ' de ' + total, 'a tiempo', 'retiros el día que tocaba', 'var(--rcm-ok)')}
-        ${kpi(late.length, 'con atraso', holLate.length ? `${holLate.length} por feriado` : '', 'var(--rcm-late)')}
-        ${kpi(notPassed, 'no pasó', count('overdue') ? 'incluye 1 pendiente' : '', 'var(--rcm-bad)')}
+        ${kpi(count('ontime') + ' de ' + total, 'a tiempo', 'pasó el día que tocaba', 'var(--rcm-ok)')}
+        ${kpi(late.length, 'con atraso', holLate.length ? `pasó otro día · ${holLate.length} por feriado` : 'pasó otro día', 'var(--rcm-late)')}
+        ${kpi(notPassed, 'no pasó', count('overdue') ? 'incluye 1 que aún no pasa' : 'ni antes del siguiente retiro', 'var(--rcm-bad)')}
         ${kpi(longestGap(picks, from, now), 'días', 'la espera más larga', 'var(--rcm-ink)')}
       </div>
       ${extra ? `<div class="rcm-callout"><b>${extra}</b><p><strong>${extra === 1 ? 'día extra' : 'días extra'} con basura en la calle</strong> por atrasos${holLate.length ? ' y feriados' : ''}, además de la espera normal de 3 o 4 días.</p></div>` : ''}
@@ -359,21 +359,21 @@
     let chip, x = '';
     switch (t.state) {
       case 'ontime': chip = `<span class="rcm-chip ok">${ic('check')}A tiempo</span>`; break;
-      case 'late': chip = t.holiday ? `<span class="rcm-chip hol">${ic('flag')}Feriado · ${days(t.delay)} tarde</span>` : `<span class="rcm-chip late">${days(t.delay)} tarde</span>`; x = `pasó el ${wd(t.fecha)}`; break;
-      case 'missed': chip = `<span class="rcm-chip bad">${ic('close')}No pasó</span>`; break;
-      case 'overdue': chip = `<span class="rcm-chip bad">${ic('priority')}${days(t.delay)} de atraso</span>`; break;
+      case 'late': chip = t.holiday ? `<span class="rcm-chip hol">${ic('flag')}No pasó · feriado</span>` : `<span class="rcm-chip bad">${ic('close')}No pasó</span>`; x = `<span class="rcm-x late">pasó el ${wd(t.fecha)}, con ${days(t.delay)} de atraso</span>`; break;
+      case 'missed': chip = t.holiday ? `<span class="rcm-chip hol">${ic('flag')}No pasó · feriado</span>` : `<span class="rcm-chip bad">${ic('close')}No pasó</span>`; break;
+      case 'overdue': chip = `<span class="rcm-chip bad">${ic('priority')}No pasó</span>`; x = `<span class="rcm-x">aún no pasa, lleva ${days(t.delay)} de atraso</span>`; break;
       case 'today': chip = t.holiday ? `<span class="rcm-chip hol">${ic('flag')}Feriado · hoy</span>` : '<span class="rcm-chip plan">Toca hoy</span>'; break;
       default: chip = t.holiday ? `<span class="rcm-chip hol">${ic('flag')}Feriado</span>` : '<span class="rcm-chip mute">Por venir</span>';
     }
     const trash = t.res === 'quedo_basura' ? '<span class="rcm-x trash">· quedó basura</span>' : '';
-    return `<div class="rcm-day">${label}${chip}${x ? `<span class="rcm-x">${x}</span>` : ''}${trash}</div>`;
+    return `<div class="rcm-day">${label}${chip}${x}${trash}</div>`;
   }
 
   /* ---------- Abrir, cerrar y estado del botón ---------- */
   // El estado se anuncia solo a lectores de pantalla; el botón no lleva aviso visual.
   function updateLabel() {
     const st = status(today());
-    const extra = st.level === 'alert' || st.level === 'warn' ? ` El camión lleva ${days(st.overdue.delay)} de atraso.` : st.level === 'holiday' ? ' Hoy es feriado.' : '';
+    const extra = st.level === 'alert' || st.level === 'warn' ? ` El camión no pasó el ${wd(st.overdue.sched)} y lleva ${days(st.overdue.delay)} de atraso.` : st.level === 'holiday' ? ' Hoy es feriado.' : '';
     fab.querySelector('#rcm-fab-label').textContent = '¿Pasó el camión de la basura? Ver retiros.' + extra;
   }
   async function ensureData() {
