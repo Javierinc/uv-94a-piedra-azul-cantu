@@ -58,10 +58,93 @@
     return validate(await response.json());
   }
   function viewRecords(){return draft ? {...data.jornadas,[draft.day]:draft.record} : data.jornadas;}
-  function mark(kind) {
-    const dot=elem('i',undefined,'rc-mark '+kind);
-    dot.setAttribute('aria-hidden','true');
-    return dot;
+  const symbols = {
+    clean:     { icon:'✓', label:'Retiraron todo' },
+    leftover:  { icon:'!', label:'Quedó basura' },
+    visited:   { icon:'✓', label:'Pasó el camión' },
+    partial:   { icon:'½', label:'Solo algunos tramos' },
+    pending:   { icon:'…', label:'Aún no pasa' },
+    unreported:{ icon:'?', label:'Sin reporte' },
+    scheduled: { icon:'•', label:'Retiro previsto' },
+    late:      { icon:'↪', label:'Pasó otro día' },
+    holiday:   { icon:'⚑', label:'Feriado' },
+    multiple:  { icon:'≡', label:'Varios reportes' }
+  };
+  function symbol(kind) {
+    const icon = elem('span', symbols[kind].icon, 'rc-symbol ' + kind);
+    icon.setAttribute('aria-hidden','true');
+    return icon;
+  }
+  function pickupKind(record) {
+    if (record.resultado === 'quedo_basura') return 'leftover';
+    if (record.estado === 'parcial') return 'partial';
+    return record.resultado === 'retiro_total' ? 'clean' : 'visited';
+  }
+  function reading(record) {
+    if (record.estado === 'pendiente') return 'El camión aún no pasa';
+    return record.estado === 'parcial' ? 'Pasó por algunos tramos' : 'Pasó el camión';
+  }
+  function outcomeLine(record) {
+    return record.resultado ? outcomeText(record) : 'Falta confirmar si se llevaron toda la basura';
+  }
+  // Sort by the observed pickup, or by the scheduled day for a pending report.
+  function renderBulletin(records) {
+    const entries = Object.entries(records).sort(([dayA,a],[dayB,b]) =>
+      (b.fechaRetiro || dayB).localeCompare(a.fechaRetiro || dayA) || dayB.localeCompare(dayA)
+    );
+    const latest = entries[0];
+    const earlier = entries[1];
+    const previous = ui('previous-report');
+    const result = ui('latest-result');
+    const timing = ui('latest-timing');
+    previous.hidden = !earlier;
+    result.hidden = true;
+    timing.hidden = true;
+    if (!latest) {
+      ui('latest-date').textContent = 'Registro vecinal';
+      ui('latest-title').textContent = 'Todavía no hay reportes';
+      return;
+    }
+    const [day, record] = latest;
+    const date = utc(record.fechaRetiro || day);
+    const prefix = draft && draft.day === day ? 'Vista previa del reporte' : 'Último reporte';
+    ui('latest-date').textContent = prefix + ' · ' + capital(fullDay.format(date)) + ' de ' + date.getUTCFullYear();
+    ui('latest-title').textContent = reading(record);
+    if (record.fechaRetiro) {
+      const kind = record.resultado === 'quedo_basura' ? 'leftover' : record.resultado === 'retiro_total' ? 'clean' : 'unreported';
+      result.className = 'rc-report-result ' + kind;
+      result.replaceChildren(symbol(kind), elem('span',outcomeLine(record)));
+      result.hidden = false;
+    }
+    const details = [];
+    if (record.fechaRetiro && record.fechaRetiro !== day) {
+      details.push('Pasó ' + delayText(offset(day,record.fechaRetiro)) + ' de lo previsto para el ' + formatDay(day) + '.');
+    }
+    if (record.tramo) details.push('Tramo · ' + record.tramo);
+    if (record.nota) details.push(record.nota);
+    timing.textContent = details.join(' ');
+    timing.hidden = !details.length;
+    if (earlier) {
+      const [priorDay, prior] = earlier;
+      const stamp = utc(prior.fechaRetiro || priorDay);
+      let shortOutcome = reading(prior);
+      if (prior.estado === 'realizado') {
+        if (prior.resultado === 'quedo_basura') shortOutcome = 'Pasó y quedó basura';
+        if (prior.resultado === 'retiro_total') shortOutcome = 'Pasó y retiró todo';
+      }
+      previous.replaceChildren(elem('span','Reporte anterior','rc-prev-label'),elem('span',capital(monthDay.format(stamp))+' · '+shortOutcome),elem('span','›','rc-go'));
+      previous.dataset.day = priorDay;
+    }
+  }
+  function cellMarks(id, records, actuals, now) {
+    const marks = [];
+    const r = records[id], arrivals = actuals[id] || [];
+    if (arrivals.length > 1 || (arrivals.length && r && r.fechaRetiro !== id)) marks.push('multiple');
+    else if (arrivals.length) marks.push(pickupKind(records[arrivals[0]]));
+    else if (r) marks.push(r.estado === 'pendiente' ? 'pending' : 'late');
+    else if (isScheduled(id)) marks.push(id > now ? 'scheduled' : 'unreported');
+    if (data.feriados[id]) marks.push('holiday');
+    return marks;
   }
   function selectDay(iso) {
     selected = iso < trackingStart ? trackingStart : iso;
@@ -83,30 +166,40 @@
     }
     ui('prev').disabled=month<=firstMonth;
     ui('month').textContent=capital(calendar.format(first));
+    renderBulletin(records);
+    const legendKinds=new Set();
     const grid=ui('grid');grid.replaceChildren();
     const gap=(first.getUTCDay()+6)%7;
     for(let n=0;n<gap;n++) grid.append(elem('span'));
     const scheduledDays=[];
     for(let d=new Date(first);isoDay(d).startsWith(month);d.setUTCDate(d.getUTCDate()+1)){
-      const id=isoDay(d), scheduled=isScheduled(id), holiday=data.feriados[id];
+      const id=isoDay(d), scheduled=isScheduled(id);
       if(scheduled)scheduledDays.push(id);
       const b=elem('button',undefined,'rc-cell'+(scheduled?' scheduled':''));
       b.type='button';b.dataset.date=id;b.setAttribute('aria-pressed',String(id===selected));
       if(id===now)b.setAttribute('aria-current','date');
-      const dots=elem('span',undefined,'rc-dots');
-      const names=[capital(fullDay.format(d))];
-      if(scheduled){dots.append(mark('schedule'));names.push('Jornada programada');}
-      if(records[id])names.push(statuses[records[id].estado]);
-      if(actuals[id]){
-        const pickups=actuals[id].map(day=>records[day]);
-        dots.append(mark('pickup'));
-        names.push('Retiro registrado',...new Set(pickups.map(outcomeText)));
-        if(pickups.some(record=>record.resultado==='quedo_basura'))dots.append(mark('leftover'));
+      const marks = cellMarks(id,records,actuals,now);
+      const line = elem('span',undefined,'rc-cell-marks');
+      const names = [capital(fullDay.format(d))];
+      for (const kind of marks) {
+        legendKinds.add(kind);
+        const label = kind === 'holiday' ? data.feriados[id] : symbols[kind].label;
+        names.push(label);
+        line.append(symbol(kind));
       }
-      if(holiday){dots.append(mark('holiday'));names.push(holiday);}
+      if (marks.length) {
+        b.classList.add('rc-type-' + marks[0]);
+        if (marks.length === 1) line.append(elem('span',symbols[marks[0]].label,'rc-cell-caption'));
+      }
       b.setAttribute('aria-label',names.join(', '));
-      b.append(elem('span',String(d.getUTCDate()),'rc-number'),dots);grid.append(b);
+      b.append(elem('span',String(d.getUTCDate()),'rc-number'),line);
+      grid.append(b);
     }
+    ui('legend').replaceChildren(...Object.keys(symbols).filter(kind=>legendKinds.has(kind)).map(kind=>{
+      const item=elem('span',undefined,'rc-legend-item');
+      item.append(symbol(kind),elem('span',symbols[kind].label));
+      return item;
+    }));
     const states=scheduledDays.map(d=>records[d]).filter(Boolean);
     const counters=[
       ['Jornadas programadas',scheduledDays.length],
@@ -126,20 +219,20 @@
     ]);
     const day=ui('day'),r=records[selected];
     day.replaceChildren(elem('h4',capital(fullDay.format(utc(selected)))));
-    const description=r?statuses[r.estado]:isScheduled(selected)?(selected>now?'Programado':'Sin reporte'):'Sin retiro programado';
+    const arrivals=(actuals[selected]||[]).filter(other=>other!==selected);
+    const description=r?reading(r):arrivals.length?'Pasó el camión':isScheduled(selected)?(selected>now?'Retiro previsto':'Sin reporte'):'Día sin retiro programado';
     day.append(elem('span',description,'rc-status'+(r?(r.estado==='pendiente'?' wait':' observed'):'')));
     if(data.feriados[selected])day.append(elem('p','Feriado · '+data.feriados[selected],'rc-holiday'));
     if(r?.fechaRetiro)day.append(elem('p',formatDay(r.fechaRetiro)+' · '+delayText(offset(selected,r.fechaRetiro))));
-    if(r?.fechaRetiro)day.append(elem('p',outcomeText(r),'rc-outcome '+(r.resultado||'desconocido')));
+    if(r?.fechaRetiro)day.append(elem('p',outcomeLine(r),'rc-outcome '+(r.resultado||'desconocido')));
     if(r?.tramo)day.append(elem('p','Tramo · '+r.tramo));
     if(r?.nota)day.append(elem('p',r.nota));
-    if(!r&&isScheduled(selected))day.append(elem('p',selected>now?'Jornada prevista para este día.':'Todavía no hay una observación para esta jornada.'));
-    for(const other of actuals[selected]||[]){
-      if(other===selected)continue;
+    if(!r&&isScheduled(selected))day.append(elem('p',selected>now?'El camión tiene un retiro programado para este día.':'Todavía no se ha informado si el camión pasó para este turno.'));
+    for(const other of arrivals){
       const link=elem('button','Ver jornada del '+formatDay(other));link.type='button';
       link.addEventListener('click',()=>selectDay(other));
-      const note=elem('p','Retiro de la jornada del '+formatDay(other)+' · '+delayText(offset(other,selected))+'.');
-      day.append(note,elem('p',outcomeText(records[other]),'rc-outcome '+(records[other].resultado||'desconocido')),link);
+      const note=elem('p',(records[other].estado==='parcial'?'Pasó por algunos tramos para el retiro del ':'Retiro previsto para el ')+formatDay(other)+' · '+delayText(offset(other,selected))+'.');
+      day.append(note,elem('p',outcomeLine(records[other]),'rc-outcome '+(records[other].resultado||'desconocido')),link);
     }
     const source=data.fuentesFeriados[month.slice(0,4)];
     ui('sources').replaceChildren();
@@ -154,9 +247,19 @@
       ui('draft-summary').textContent=parts.join(' · ');
     }
   }
+  ui('previous-report').addEventListener('click',()=>{
+    ui('history').open=true;
+    selectDay(ui('previous-report').dataset.day);
+    ui('grid').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    ui('day').scrollIntoView({block:'nearest'});
+  });
   ui('grid').addEventListener('click',e=>{
     const b=e.target.closest('button[data-date]');
-    if(b){selectDay(b.dataset.date);ui('grid').querySelector('[aria-pressed="true"]').focus({preventScroll:true});}
+    if(b){
+      selectDay(b.dataset.date);
+      ui('grid').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+      if(e.detail && window.matchMedia('(max-width:730px)').matches) ui('day').scrollIntoView({block:'nearest'});
+    }
   });
   function move(n){const d=utc(month+'-01');d.setUTCMonth(d.getUTCMonth()+n);selectDay(isoDay(d));}
   ui('next').addEventListener('click',()=>move(1));ui('prev').addEventListener('click',()=>move(-1));
@@ -193,7 +296,7 @@
     if(state==='parcial'&&!street){ui('street').setCustomValidity('Indica dónde pasó el camión.');ui('street').reportValidity();return;}
     const record={estado:state,fechaRetiro:state==='pendiente'?null:ui('actual').value,resultado:state==='pendiente'?null:ui('result').value||null,tramo:street,nota:ui('note').value.trim()};
     draft={day:id,record};ui('manual').hidden=true;ui('copy-status').textContent='';
-    ui('dialog').close();selectDay(id);ui('draft').scrollIntoView({block:'nearest'});
+    ui('dialog').close();ui('history').open=true;selectDay(id);ui('draft').scrollIntoView({block:'nearest'});
   });
   ui('discard').addEventListener('click',()=>{draft=null;ui('manual').value='';ui('manual').hidden=true;ui('copy-status').textContent='';render();});
   ui('copy').addEventListener('click',async()=>{
