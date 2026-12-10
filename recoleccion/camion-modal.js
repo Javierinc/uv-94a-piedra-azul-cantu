@@ -121,8 +121,9 @@
   fab.innerHTML = `
     <span class="rcm-fab-tip" aria-hidden="true">¿Pasó el camión?</span>
     <span class="rcm-fab-stage" aria-hidden="true">
-      <svg class="rcm-scene" viewBox="0 -16 200 134" focusable="false"></svg>
+      <svg class="rcm-scene rcm-back" viewBox="-16 -24 232 156" focusable="false"></svg>
       <picture class="rcm-truck"><source srcset="${assets}camion.webp" type="image/webp"><img src="${assets}camion.png" alt="" width="320" height="205" decoding="async"></picture>
+      <svg class="rcm-scene rcm-front" viewBox="-16 -24 232 156" focusable="false"></svg>
     </span>
     <span class="rcm-sr" id="rcm-fab-label">¿Pasó el camión de la basura? Ver retiros</span>`;
   fab.setAttribute('aria-labelledby', 'rcm-fab-label');
@@ -145,8 +146,8 @@
   const litter = (k, x, y, r, s = 1.5) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${LITTER_SHAPES[k]}</g>`;
   // Orden en que aparecen los restos y las bolsas a medida que pasan los días.
   const LITTER = [['paper',158,101,10],['can',178,112,80],['peel',138,110,0],['box',190,103,-12],['scrap',166,108,0],['bottle',116,114,-8],['paper',98,101,30],['plastic',50,110,0],['can',34,113,70],['paper',84,116,-20],['scrap',150,116,0],['box',62,101,15],['bottle',194,115,10],['paper',8,112,0],['peel',22,104,40],['plastic',128,101,0]];
-  const PILE = [[166,92,1,-4],[182,92,1,6],[174,82,.95,2],[192,92,.9,-8],[158,92,.9,8],[184,82,.9,-6]];
-  const FLIES = [[170,62],[186,58],[14,76],[160,70]];
+  const PILE = [[166,112,1,-4],[182,112,1,6],[174,102,.95,2],[192,112,.9,-8],[158,112,.9,8],[184,102,.9,-6]];
+  const FLIES = [[170,82],[186,78],[14,96],[160,90]];
   function calle(st) {
     const desde = st.last?.fecha || START;
     const dias = Math.max(0, diff(desde, st.today));
@@ -161,21 +162,23 @@
       olor: nivel === 'bad'
     };
   }
+  // Dos capas: atrás la calzada por donde va el camión; adelante la vereda con la basura.
   function drawStreet(c) {
-    let svg = '<rect y="80" width="200" height="15" fill="#eef2f7"/><rect y="95" width="200" height="23" fill="#f4f7fb"/><path d="M0 95h200" stroke="#c6d3e1"/><g class="rcm-dash">';
-    for (let i = 0; i < 10; i++) svg += `<rect x="${i * 24}" y="105" width="12" height="2.5" rx="1" fill="#a9bdd0"/>`;
-    svg += '</g>';
-    if (!c.perro) svg += '<g class="rcm-sp" stroke="#a9bdd0" stroke-width="3" stroke-linecap="round"><path d="M22 56h18"/><path d="M14 68h26"/><path d="M26 80h16"/></g>';
-    svg += LITTER.slice(0, c.restos).map(l => litter(...l)).join('');
-    svg += PILE.slice(0, c.bolsas).map(p => bag(...p)).join('');
-    if (c.perro) svg += `<g transform="translate(12 93) rotate(-70)"><path d="M-7 0C-9-6-7-12-2-13l6-1-3 4 5-2 1 12z" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/></g>${litter('scrap', 6, 90, 0, 1.3)}${litter('paper', 4, 94, 20, 1.3)}${litter('peel', 10, 88, -30, 1.2)}
-      <g class="rcm-dog"><path class="rcm-tail" d="M40 72q6-4 7-11" stroke="#8a5a2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    let back = '<rect x="-16" y="60" width="232" height="36" fill="#f4f7fb"/><g class="rcm-dash">';
+    for (let i = 0; i < 12; i++) back += `<rect x="${i * 24 - 16}" y="76" width="12" height="2.5" rx="1" fill="#a9bdd0"/>`;
+    back += '</g><rect x="-16" y="96" width="232" height="36" fill="#eef2f7"/><path d="M-16 96h232" stroke="#c6d3e1" stroke-width="1.5"/>';
+    if (!c.perro) back += '<g class="rcm-sp" stroke="#a9bdd0" stroke-width="3" stroke-linecap="round"><path d="M22 50h18"/><path d="M14 62h26"/><path d="M26 74h16"/></g>';
+    let front = LITTER.slice(0, c.restos).map(l => litter(...l)).join('');
+    front += PILE.slice(0, c.bolsas).map(p => bag(...p)).join('');
+    if (c.perro) front += `<g transform="translate(12 113) rotate(-70)"><path d="M-7 0C-9-6-7-12-2-13l6-1-3 4 5-2 1 12z" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/></g>${litter('scrap', 6, 110, 0, 1.3)}${litter('paper', 4, 114, 20, 1.3)}${litter('peel', 10, 108, -30, 1.2)}
+      <g transform="translate(0 20)"><g class="rcm-dog"><path class="rcm-tail" d="M40 72q6-4 7-11" stroke="#8a5a2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       <rect x="22" y="76" width="2.8" height="16" rx="1" fill="#8a5a2b"/><rect x="27" y="77" width="2.8" height="15" rx="1" fill="#6b4422"/><rect x="34" y="77" width="2.8" height="15" rx="1" fill="#6b4422"/><rect x="38" y="76" width="2.8" height="16" rx="1" fill="#8a5a2b"/>
       <ellipse cx="31" cy="74" rx="11" ry="6" fill="#b07a42"/><ellipse cx="34" cy="73" rx="4" ry="3" fill="#8a5a2b"/>
-      <g class="rcm-head"><path d="M22 71q-4 5-4 11" stroke="#b07a42" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="16.5" cy="84" rx="5" ry="3.8" fill="#b07a42"/><ellipse cx="12" cy="86.5" rx="3" ry="2" fill="#c99a63"/><circle cx="10" cy="86.8" r=".9" fill="#2c2c2a"/><path d="M18.5 81q3.5 1 2.5 6-2-2-3-4z" fill="#6b4422"/><circle cx="15.5" cy="82.6" r=".8" fill="#2c2c2a"/></g></g>`;
-    svg += FLIES.slice(0, c.moscas).map(([x, y], i) => `<g class="rcm-fly" style="animation-delay:${-i * .37}s"><circle cx="${x}" cy="${y}" r="1.8" fill="#2c2c2a"/><ellipse cx="${x - 1.6}" cy="${y - 1.8}" rx="1.5" ry=".9" fill="#b4b2a9"/></g>`).join('');
-    if (c.olor) svg += [168, 180, 192].map((x, i) => `<path class="rcm-stink" style="animation-delay:${i * .5}s" d="M${x} 66q-3-4 0-8t0-8" stroke="#97c459" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
-    fab.querySelector('.rcm-scene').innerHTML = svg;
+      <g class="rcm-head"><path d="M22 71q-4 5-4 11" stroke="#b07a42" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="16.5" cy="84" rx="5" ry="3.8" fill="#b07a42"/><ellipse cx="12" cy="86.5" rx="3" ry="2" fill="#c99a63"/><circle cx="10" cy="86.8" r=".9" fill="#2c2c2a"/><path d="M18.5 81q3.5 1 2.5 6-2-2-3-4z" fill="#6b4422"/><circle cx="15.5" cy="82.6" r=".8" fill="#2c2c2a"/></g></g></g>`;
+    front += FLIES.slice(0, c.moscas).map(([x, y], i) => `<g class="rcm-fly" style="animation-delay:${-i * .37}s"><circle cx="${x}" cy="${y}" r="1.8" fill="#2c2c2a"/><ellipse cx="${x - 1.6}" cy="${y - 1.8}" rx="1.5" ry=".9" fill="#b4b2a9"/></g>`).join('');
+    if (c.olor) front += [168, 180, 192].map((x, i) => `<path class="rcm-stink" style="animation-delay:${i * .5}s" d="M${x} 86q-3-4 0-8t0-8" stroke="#97c459" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
+    fab.querySelector('.rcm-back').innerHTML = back;
+    fab.querySelector('.rcm-front').innerHTML = front;
   }
 
   /* ---------- Modal ---------- */
