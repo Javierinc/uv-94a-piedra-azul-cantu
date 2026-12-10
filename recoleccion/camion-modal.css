@@ -15,6 +15,7 @@
 
 /* ---------- Botón flotante ---------- */
 .rcm-fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:1000;display:flex;align-items:center;gap:10px;margin:0;padding:0;border:0;background:none;cursor:pointer;font:600 .86rem/1.2 var(--rcm-font);color:var(--rcm-ink);-webkit-tap-highlight-color:transparent}
+.rcm-fab,.rcm-fab:hover,.rcm-fab:active{background:none}
 .rcm-fab-tip{padding:8px 13px;border-radius:100px;background:var(--rcm-navy);color:#fff;box-shadow:0 4px 14px #182f4c33;white-space:nowrap}
 .rcm-fab-stage{position:relative;display:block;width:128px;height:86px;border-radius:22px;background:#fff;border:1px solid var(--rcm-line);box-shadow:0 8px 24px #182f4c33;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
 .rcm-fab:hover .rcm-fab-stage{transform:translateY(-2px);box-shadow:0 12px 28px #182f4c40}
@@ -28,9 +29,6 @@
 .rcm-speed i:nth-child(1){top:2px;width:14px}
 .rcm-speed i:nth-child(2){top:13px;width:18px;animation-delay:.3s}
 .rcm-speed i:nth-child(3){top:24px;width:11px;animation-delay:.6s}
-.rcm-badge{position:absolute;top:7px;right:7px;z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:16px;color:#fff;box-shadow:0 0 0 2px #fff}
-.rcm-badge.warn,.rcm-badge.holiday{background:var(--rcm-late)}
-.rcm-badge.alert{background:var(--rcm-bad)}
 @keyframes rcm-bob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-1.5px) rotate(-.5deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-1px) rotate(.35deg)}}
 @keyframes rcm-road{to{background-position:-22px 0}}
 @keyframes rcm-speed{0%{transform:translateX(8px);opacity:0}30%{opacity:1}100%{transform:translateX(-10px);opacity:0}}

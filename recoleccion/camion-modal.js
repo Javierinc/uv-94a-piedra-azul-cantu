@@ -116,7 +116,6 @@
       <span class="rcm-speed"><i></i><i></i><i></i></span>
       <span class="rcm-road"></span>
       <picture class="rcm-truck"><source srcset="${assets}camion.webp" type="image/webp"><img src="${assets}camion.png" alt="" width="320" height="205" decoding="async"></picture>
-      <span class="rcm-badge" hidden></span>
     </span>
     <span class="rcm-sr" id="rcm-fab-label">¿Pasó el camión de la basura? Ver retiros</span>`;
   fab.setAttribute('aria-labelledby', 'rcm-fab-label');
@@ -371,19 +370,15 @@
   }
 
   /* ---------- Abrir, cerrar y estado del botón ---------- */
-  function updateBadge() {
-    const badge = fab.querySelector('.rcm-badge');
+  // El estado se anuncia solo a lectores de pantalla; el botón no lleva aviso visual.
+  function updateLabel() {
     const st = status(today());
-    const show = ['warn', 'alert', 'holiday'].includes(st.level);
-    badge.hidden = !show;
-    badge.className = 'rcm-badge ' + st.level;
-    badge.innerHTML = ic(st.level === 'holiday' ? 'flag' : 'priority');
     const extra = st.level === 'alert' || st.level === 'warn' ? ` El camión lleva ${days(st.overdue.delay)} de atraso.` : st.level === 'holiday' ? ' Hoy es feriado.' : '';
     fab.querySelector('#rcm-fab-label').textContent = '¿Pasó el camión de la basura? Ver retiros.' + extra;
   }
   async function ensureData() {
     if (data) return true;
-    try { data = await load(); updateBadge(); return true; }
+    try { data = await load(); updateLabel(); return true; }
     catch {
       body().innerHTML = '<p class="rcm-state" role="status">No se pudo cargar el registro de recolección.</p><button type="button" class="rcm-retry">Volver a intentar</button>';
       body().querySelector('.rcm-retry').onclick = () => { body().innerHTML = '<p class="rcm-state" role="status">Cargando el registro…</p>'; open(); };
