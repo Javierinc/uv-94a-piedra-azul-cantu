@@ -45,5 +45,20 @@
     "2027-12-08": "Inmaculada Concepción",
     "2027-12-25": "Navidad"
   },
-  "jornadas": {}
+  "jornadas": {
+    "2026-12-03": {
+      "estado": "realizado",
+      "fechaRetiro": "2026-12-03",
+      "resultado": "quedo_basura",
+      "tramo": "",
+      "nota": ""
+    },
+    "2026-12-07": {
+      "estado": "realizado",
+      "fechaRetiro": "2026-12-07",
+      "resultado": "quedo_basura",
+      "tramo": "",
+      "nota": ""
+    }
+  }
 }

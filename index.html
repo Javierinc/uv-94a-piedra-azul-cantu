@@ -860,7 +860,7 @@ details.pdf-action{position:relative;z-index:5;width:max-content;max-width:100%;
 </section>
 <section id="recoleccion" aria-labelledby="rc-title">
   <div class="rc-heading">
-    <div><h2 id="rc-title">Recolección de basura</h2><p>Seguimiento vecinal del paso del camión en Piedra Azul–Cantú, los lunes y jueves.</p></div>
+    <div><h2 id="rc-title">Recolección de basura</h2><p>La recolección está programada los lunes y jueves en Piedra Azul–Cantú. El seguimiento vecinal comienza en diciembre de 2026.</p></div>
     <button type="button" class="rc-primary" id="rc-register" disabled>Registrar retiro</button>
   </div>
   <p id="rc-notice" role="status">Cargando el calendario…</p>
@@ -873,13 +873,13 @@ details.pdf-action{position:relative;z-index:5;width:max-content;max-width:100%;
       <div class="rc-week" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
       <div class="rc-grid" id="rc-grid" role="group" aria-labelledby="rc-month"></div>
       <div class="rc-legend" aria-label="Leyenda del calendario">
-        <span><i class="rc-mark schedule"></i>Jornada programada</span><span><i class="rc-mark pickup"></i>Retiro registrado</span><span><i class="rc-mark holiday"></i>Feriado</span>
+        <span><i class="rc-mark schedule"></i>Jornada programada</span><span><i class="rc-mark pickup"></i>Retiro registrado</span><span><i class="rc-mark leftover"></i>Quedó basura</span><span><i class="rc-mark holiday"></i>Feriado</span>
       </div>
     </div>
     <aside class="rc-detail" aria-label="Detalle del día">
       <div class="rc-detail-head">Detalle del día</div>
       <div id="rc-day" aria-live="polite"></div>
-      <div class="rc-summary"><h4>Resumen del mes</h4><dl id="rc-counts"></dl></div>
+      <div class="rc-summary"><h4>Resumen del mes</h4><dl id="rc-counts"></dl><h4 class="rc-results-heading">Después del retiro</h4><dl id="rc-results"></dl></div>
     </aside>
   </div>
   <div class="rc-foot"><small id="rc-sources"></small><button type="button" id="rc-retry" hidden>Volver a cargar</button></div>
@@ -888,8 +888,11 @@ details.pdf-action{position:relative;z-index:5;width:max-content;max-width:100%;
     <form id="rc-form">
       <p>Elige un lunes o jueves. Puedes revisar el resultado antes de confirmarlo en GitHub.</p>
       <label>Jornada programada<input type="date" id="rc-scheduled" required></label>
-      <label>Estado del retiro<select id="rc-state"><option value="realizado">Pasó el camión</option><option value="pendiente">Aún no pasa</option><option value="parcial">Retiro parcial</option></select></label>
+      <label>Estado del retiro<select id="rc-state"><option value="realizado">Pasó el camión</option><option value="pendiente">Aún no pasa</option><option value="parcial">Pasó solo por algunos tramos</option></select></label>
       <label id="rc-actual-label">Fecha en que pasó<input type="date" id="rc-actual"></label>
+      <label id="rc-result-label">¿Cómo quedó la calle después del retiro?
+        <select id="rc-result"><option value="">Sin confirmar</option><option value="retiro_total">Se llevaron toda la basura</option><option value="quedo_basura">Quedó basura en la calle</option></select>
+      </label>
       <label>Calle o tramo <small>(opcional salvo retiro parcial)</small><input type="text" id="rc-street" maxlength="120"></label>
       <label>Observación pública <small>(opcional)</small><textarea id="rc-note" maxlength="500" rows="2"></textarea></label>
       <div class="rc-actions"><button type="button" id="rc-cancel">Cancelar</button><button type="submit" class="rc-primary">Ver en el calendario</button></div>
