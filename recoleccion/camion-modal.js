@@ -121,12 +121,62 @@
   fab.innerHTML = `
     <span class="rcm-fab-tip" aria-hidden="true">¿Pasó el camión?</span>
     <span class="rcm-fab-stage" aria-hidden="true">
-      <span class="rcm-speed"><i></i><i></i><i></i></span>
-      <span class="rcm-road"></span>
+      <svg class="rcm-scene" viewBox="0 -16 200 134" focusable="false"></svg>
       <picture class="rcm-truck"><source srcset="${assets}camion.webp" type="image/webp"><img src="${assets}camion.png" alt="" width="320" height="205" decoding="async"></picture>
     </span>
     <span class="rcm-sr" id="rcm-fab-label">¿Pasó el camión de la basura? Ver retiros</span>`;
   fab.setAttribute('aria-labelledby', 'rcm-fab-label');
+
+  /* ---------- Calle del botón: basura según el registro ---------- */
+  // Se cuenta desde el último retiro con fecha en recoleccion.json. Si se llevaron todo,
+  // la calle queda limpia; si quedó basura o pasó solo por algunos tramos, queda un poco
+  // y aparece el perro. Cada día sin un retiro nuevo suma basura; con 5 o 6 días llegan
+  // las moscas y desde 7, el olor, los mismos cortes que usa el modal.
+  const bag = (x, y, s, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-7 0C-9-6-7-12-2-13h4c5 1 7 7 5 13z" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/><path d="M-2-13 0-17 2-13" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/><path d="M-4-8q4-2 8 0" stroke="#5b6a5b" stroke-width=".8" fill="none"/></g>`;
+  const LITTER_SHAPES = {
+    paper: '<path d="M-3-2 1-3 3 0 1 3-2 2z" fill="#f1efe8" stroke="#888780" stroke-width=".5"/>',
+    can: '<rect x="-3" y="-1.5" width="6" height="3" rx=".6" fill="#e24b4a"/><rect x="2" y="-1.5" width="1" height="3" fill="#d3d1c7"/>',
+    bottle: '<path d="M-4-1.2h6l1 .6h2v1.2H3l-1 .6h-6z" fill="#9fe1cb" stroke="#1d9e75" stroke-width=".5"/>',
+    peel: '<path d="M-4 0q4 3 8 0-4 1.5-8 0z" fill="#fac775" stroke="#ba7517" stroke-width=".5"/>',
+    box: '<rect x="-4" y="-2.5" width="8" height="5" fill="#d9b48a" stroke="#a0703c" stroke-width=".5"/><path d="M-4 0h8" stroke="#a0703c" stroke-width=".4"/>',
+    scrap: '<ellipse rx="2.2" ry="1.4" fill="#f0997b" stroke="#d85a30" stroke-width=".4"/>',
+    plastic: '<path d="M-3 1q-1-4 3-3 3-2 3 3z" fill="#fff" stroke="#888780" stroke-width=".5"/>'
+  };
+  const litter = (k, x, y, r, s = 1.5) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${LITTER_SHAPES[k]}</g>`;
+  // Orden en que aparecen los restos y las bolsas a medida que pasan los días.
+  const LITTER = [['paper',158,101,10],['can',178,112,80],['peel',138,110,0],['box',190,103,-12],['scrap',166,108,0],['bottle',116,114,-8],['paper',98,101,30],['plastic',50,110,0],['can',34,113,70],['paper',84,116,-20],['scrap',150,116,0],['box',62,101,15],['bottle',194,115,10],['paper',8,112,0],['peel',22,104,40],['plastic',128,101,0]];
+  const PILE = [[166,92,1,-4],[182,92,1,6],[174,82,.95,2],[192,92,.9,-8],[158,92,.9,8],[184,82,.9,-6]];
+  const FLIES = [[170,62],[186,58],[14,76],[160,70]];
+  function calle(st) {
+    const desde = st.last?.fecha || START;
+    const dias = Math.max(0, diff(desde, st.today));
+    const quedo = !!st.last && (st.last.res === 'quedo_basura' || st.last.partial);
+    const nivel = gapLevel(dias);
+    return {
+      dias, quedo, nivel,
+      bolsas: Math.min(PILE.length, (quedo ? 1 : 0) + dias),
+      restos: Math.min(LITTER.length, (quedo ? 3 : 0) + (dias >= 2 ? Math.round((dias - 1) * 1.7) : 0)),
+      perro: quedo || dias >= 3,
+      moscas: nivel === 'bad' ? 4 : nivel === 'warn' ? 2 : 0,
+      olor: nivel === 'bad'
+    };
+  }
+  function drawStreet(c) {
+    let svg = '<rect y="80" width="200" height="15" fill="#eef2f7"/><rect y="95" width="200" height="23" fill="#f4f7fb"/><path d="M0 95h200" stroke="#c6d3e1"/><g class="rcm-dash">';
+    for (let i = 0; i < 10; i++) svg += `<rect x="${i * 24}" y="105" width="12" height="2.5" rx="1" fill="#a9bdd0"/>`;
+    svg += '</g>';
+    if (!c.perro) svg += '<g class="rcm-sp" stroke="#a9bdd0" stroke-width="3" stroke-linecap="round"><path d="M22 56h18"/><path d="M14 68h26"/><path d="M26 80h16"/></g>';
+    svg += LITTER.slice(0, c.restos).map(l => litter(...l)).join('');
+    svg += PILE.slice(0, c.bolsas).map(p => bag(...p)).join('');
+    if (c.perro) svg += `<g transform="translate(12 93) rotate(-70)"><path d="M-7 0C-9-6-7-12-2-13l6-1-3 4 5-2 1 12z" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/></g>${litter('scrap', 6, 90, 0, 1.3)}${litter('paper', 4, 94, 20, 1.3)}${litter('peel', 10, 88, -30, 1.2)}
+      <g class="rcm-dog"><path class="rcm-tail" d="M40 72q6-4 7-11" stroke="#8a5a2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <rect x="22" y="76" width="2.8" height="16" rx="1" fill="#8a5a2b"/><rect x="27" y="77" width="2.8" height="15" rx="1" fill="#6b4422"/><rect x="34" y="77" width="2.8" height="15" rx="1" fill="#6b4422"/><rect x="38" y="76" width="2.8" height="16" rx="1" fill="#8a5a2b"/>
+      <ellipse cx="31" cy="74" rx="11" ry="6" fill="#b07a42"/><ellipse cx="34" cy="73" rx="4" ry="3" fill="#8a5a2b"/>
+      <g class="rcm-head"><path d="M22 71q-4 5-4 11" stroke="#b07a42" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="16.5" cy="84" rx="5" ry="3.8" fill="#b07a42"/><ellipse cx="12" cy="86.5" rx="3" ry="2" fill="#c99a63"/><circle cx="10" cy="86.8" r=".9" fill="#2c2c2a"/><path d="M18.5 81q3.5 1 2.5 6-2-2-3-4z" fill="#6b4422"/><circle cx="15.5" cy="82.6" r=".8" fill="#2c2c2a"/></g></g>`;
+    svg += FLIES.slice(0, c.moscas).map(([x, y], i) => `<g class="rcm-fly" style="animation-delay:${-i * .37}s"><circle cx="${x}" cy="${y}" r="1.8" fill="#2c2c2a"/><ellipse cx="${x - 1.6}" cy="${y - 1.8}" rx="1.5" ry=".9" fill="#b4b2a9"/></g>`).join('');
+    if (c.olor) svg += [168, 180, 192].map((x, i) => `<path class="rcm-stink" style="animation-delay:${i * .5}s" d="M${x} 66q-3-4 0-8t0-8" stroke="#97c459" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
+    fab.querySelector('.rcm-scene').innerHTML = svg;
+  }
 
   /* ---------- Modal ---------- */
   const dialog = document.createElement('dialog');
@@ -375,14 +425,19 @@
   }
 
   /* ---------- Abrir, cerrar y estado del botón ---------- */
-  // El estado se anuncia solo a lectores de pantalla; el botón no lleva aviso visual.
-  function updateLabel() {
+  // El estado se anuncia solo a lectores de pantalla; en pantalla lo cuenta la calle.
+  function updateFab() {
     const st = status(today());
+    const c = calle(st);
+    drawStreet(c);
     const extra = st.reciente?.state === 'missed' ? ` No pasó el ${short(st.reciente.sched)}.` : st.overdue ? ` Al ${short(st.overdue.verificado)} aún no había pasado el camión.` : st.level === 'holiday' ? ' Hoy es feriado.' : '';
-    fab.querySelector('#rcm-fab-label').textContent = '¿Pasó el camión de la basura? Ver retiros.' + extra;
+    const sucia = !st.last ? '' : c.dias === 0
+      ? (c.quedo ? ' Hoy pasó el camión y quedó basura en la calle.' : st.last.res === 'retiro_total' ? ' Hoy pasó el camión y se llevó todo.' : ' Hoy pasó el camión.')
+      : ` Basura acumulada en la calle: ${days(c.dias)} desde el último retiro${c.quedo ? ', que ya dejó basura' : ''}.`;
+    fab.querySelector('#rcm-fab-label').textContent = '¿Pasó el camión de la basura? Ver retiros.' + extra + sucia;
   }
   async function ensureData() {
-    try { data = await load(); updateLabel(); return true; }
+    try { data = await load(); updateFab(); return true; }
     catch {
       body().innerHTML = '<p class="rcm-state" role="status">No se pudo cargar el registro de recolección.</p><button type="button" class="rcm-retry">Volver a intentar</button>';
       body().querySelector('.rcm-retry').onclick = () => { body().innerHTML = '<p class="rcm-state" role="status">Cargando el registro…</p>'; open(); };
