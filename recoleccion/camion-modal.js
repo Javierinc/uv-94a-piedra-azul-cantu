@@ -153,8 +153,12 @@
     const dias = Math.max(0, diff(desde, st.today));
     const quedo = !!st.last && (st.last.res === 'quedo_basura' || st.last.partial);
     const nivel = gapLevel(dias);
+    // El camión no ha pasado si el último lunes o jueves no tiene retiro y ya terminó,
+    // o si un vecino avisó que no pasaba. El mismo día de retiro todavía puede pasar.
+    const r = st.reciente;
+    const ausente = !!r && !r.fecha && (r.sched < st.today || ['missed', 'overdue'].includes(r.state));
     return {
-      dias, quedo, nivel,
+      dias, quedo, nivel, ausente,
       bolsas: Math.min(PILE.length, (quedo ? 1 : 0) + dias),
       restos: Math.min(LITTER.length, (quedo ? 3 : 0) + (dias >= 2 ? Math.round((dias - 1) * 1.7) : 0)),
       perro: quedo || dias >= 3,
@@ -167,7 +171,8 @@
     let back = '<rect x="-16" y="60" width="232" height="36" fill="#f4f7fb"/><g class="rcm-dash">';
     for (let i = 0; i < 12; i++) back += `<rect x="${i * 24 - 16}" y="76" width="12" height="2.5" rx="1" fill="#a9bdd0"/>`;
     back += '</g><rect x="-16" y="96" width="232" height="36" fill="#eef2f7"/><path d="M-16 96h232" stroke="#c6d3e1" stroke-width="1.5"/>';
-    if (!c.perro) back += '<g class="rcm-sp" stroke="#a9bdd0" stroke-width="3" stroke-linecap="round"><path d="M22 50h18"/><path d="M14 62h26"/><path d="M26 74h16"/></g>';
+    if (c.ausente) back += '<g class="rcm-ghost" fill="none" stroke="#5f6f80" stroke-width="2.6" stroke-dasharray="6 4" stroke-linejoin="round"><path d="M54 84V42q0-4 4-4h58v46"/><path d="M116 50h18l13 16v18h-31"/><path d="M122 54h11l8 11h-19z"/><circle cx="72" cy="89" r="7.5"/><circle cx="133" cy="89" r="7.5"/><path d="M54 84h11m14 0h47"/></g>';
+    else if (!c.perro) back += '<g class="rcm-sp" stroke="#a9bdd0" stroke-width="3" stroke-linecap="round"><path d="M22 50h18"/><path d="M14 62h26"/><path d="M26 74h16"/></g>';
     let front = LITTER.slice(0, c.restos).map(l => litter(...l)).join('');
     front += PILE.slice(0, c.bolsas).map(p => bag(...p)).join('');
     if (c.perro) front += `<g transform="translate(12 113) rotate(-70)"><path d="M-7 0C-9-6-7-12-2-13l6-1-3 4 5-2 1 12z" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/></g>${litter('scrap', 6, 110, 0, 1.3)}${litter('paper', 4, 114, 20, 1.3)}${litter('peel', 10, 108, -30, 1.2)}
@@ -177,6 +182,7 @@
       <g class="rcm-head"><path d="M22 71q-4 5-4 11" stroke="#b07a42" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="16.5" cy="84" rx="5" ry="3.8" fill="#b07a42"/><ellipse cx="12" cy="86.5" rx="3" ry="2" fill="#c99a63"/><circle cx="10" cy="86.8" r=".9" fill="#2c2c2a"/><path d="M18.5 81q3.5 1 2.5 6-2-2-3-4z" fill="#6b4422"/><circle cx="15.5" cy="82.6" r=".8" fill="#2c2c2a"/></g></g></g>`;
     front += FLIES.slice(0, c.moscas).map(([x, y], i) => `<g class="rcm-fly" style="animation-delay:${-i * .37}s"><circle cx="${x}" cy="${y}" r="1.8" fill="#2c2c2a"/><ellipse cx="${x - 1.6}" cy="${y - 1.8}" rx="1.5" ry=".9" fill="#b4b2a9"/></g>`).join('');
     if (c.olor) front += [168, 180, 192].map((x, i) => `<path class="rcm-stink" style="animation-delay:${i * .5}s" d="M${x} 86q-3-4 0-8t0-8" stroke="#97c459" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
+    fab.classList.toggle('is-away', c.ausente);
     fab.querySelector('.rcm-back').innerHTML = back;
     fab.querySelector('.rcm-front').innerHTML = front;
   }
@@ -433,7 +439,7 @@
     const st = status(today());
     const c = calle(st);
     drawStreet(c);
-    const extra = st.reciente?.state === 'missed' ? ` No pasó el ${short(st.reciente.sched)}.` : st.overdue ? ` Al ${short(st.overdue.verificado)} aún no había pasado el camión.` : st.level === 'holiday' ? ' Hoy es feriado.' : '';
+    const extra = st.reciente?.state === 'missed' ? ` No pasó el ${short(st.reciente.sched)}.` : st.overdue ? ` Al ${short(st.overdue.verificado)} aún no había pasado el camión.` : c.ausente ? ` No hay registro de que haya pasado el ${wd(st.reciente.sched)} ${dn(st.reciente.sched)}.` : st.level === 'holiday' ? ' Hoy es feriado.' : '';
     const sucia = !st.last ? '' : c.dias === 0
       ? (c.quedo ? ' Hoy pasó el camión y quedó basura en la calle.' : st.last.res === 'retiro_total' ? ' Hoy pasó el camión y se llevó todo.' : ' Hoy pasó el camión.')
       : ` Basura acumulada en la calle: ${days(c.dias)} desde el último retiro${c.quedo ? ', que ya dejó basura' : ''}.`;
