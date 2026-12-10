@@ -175,11 +175,13 @@
     else if (!c.perro) back += '<g class="rcm-sp" stroke="#a9bdd0" stroke-width="3" stroke-linecap="round"><path d="M22 50h18"/><path d="M14 62h26"/><path d="M26 74h16"/></g>';
     let front = LITTER.slice(0, c.restos).map(l => litter(...l)).join('');
     front += PILE.slice(0, c.bolsas).map(p => bag(...p)).join('');
+    // El perro come en la bolsa rota, en los restos del centro y en el montón de bolsas.
     if (c.perro) front += `<g transform="translate(12 113) rotate(-70)"><path d="M-7 0C-9-6-7-12-2-13l6-1-3 4 5-2 1 12z" fill="#3d4a3d" stroke="#1f2a1f" stroke-width=".8"/></g>${litter('scrap', 6, 110, 0, 1.3)}${litter('paper', 4, 114, 20, 1.3)}${litter('peel', 10, 108, -30, 1.2)}
-      <g transform="translate(0 20)"><g class="rcm-dog"><path class="rcm-tail" d="M40 72q6-4 7-11" stroke="#8a5a2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      ${litter('scrap', 92, 112, 10, 1.4)}${litter('paper', 100, 114, -25, 1.3)}${litter('peel', 86, 115, 15, 1.2)}
+      <g transform="translate(0 20)"><g class="rcm-walk"><g class="rcm-face"><rect x="4" y="52" width="46" height="42" fill="none"/><g class="rcm-dog"><path class="rcm-tail" d="M40 72q6-4 7-11" stroke="#8a5a2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       <rect x="22" y="76" width="2.8" height="16" rx="1" fill="#8a5a2b"/><rect x="27" y="77" width="2.8" height="15" rx="1" fill="#6b4422"/><rect x="34" y="77" width="2.8" height="15" rx="1" fill="#6b4422"/><rect x="38" y="76" width="2.8" height="16" rx="1" fill="#8a5a2b"/>
       <ellipse cx="31" cy="74" rx="11" ry="6" fill="#b07a42"/><ellipse cx="34" cy="73" rx="4" ry="3" fill="#8a5a2b"/>
-      <g class="rcm-head"><path d="M22 71q-4 5-4 11" stroke="#b07a42" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="16.5" cy="84" rx="5" ry="3.8" fill="#b07a42"/><ellipse cx="12" cy="86.5" rx="3" ry="2" fill="#c99a63"/><circle cx="10" cy="86.8" r=".9" fill="#2c2c2a"/><path d="M18.5 81q3.5 1 2.5 6-2-2-3-4z" fill="#6b4422"/><circle cx="15.5" cy="82.6" r=".8" fill="#2c2c2a"/></g></g></g>`;
+      <g class="rcm-head"><path d="M22 71q-4 5-4 11" stroke="#b07a42" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="16.5" cy="84" rx="5" ry="3.8" fill="#b07a42"/><ellipse cx="12" cy="86.5" rx="3" ry="2" fill="#c99a63"/><circle cx="10" cy="86.8" r=".9" fill="#2c2c2a"/><path d="M18.5 81q3.5 1 2.5 6-2-2-3-4z" fill="#6b4422"/><circle cx="15.5" cy="82.6" r=".8" fill="#2c2c2a"/></g></g></g></g></g>`;
     front += FLIES.slice(0, c.moscas).map(([x, y], i) => `<g class="rcm-fly" style="animation-delay:${-i * .37}s"><circle cx="${x}" cy="${y}" r="1.8" fill="#2c2c2a"/><ellipse cx="${x - 1.6}" cy="${y - 1.8}" rx="1.5" ry=".9" fill="#b4b2a9"/></g>`).join('');
     if (c.olor) front += [168, 180, 192].map((x, i) => `<path class="rcm-stink" style="animation-delay:${i * .5}s" d="M${x} 86q-3-4 0-8t0-8" stroke="#97c459" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join('');
     fab.classList.toggle('is-away', c.ausente);

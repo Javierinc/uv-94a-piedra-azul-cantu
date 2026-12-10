@@ -35,6 +35,8 @@
 .rcm-stink{animation:rcm-stink 1.6s ease-in-out infinite;opacity:0}
 .rcm-head{animation:rcm-chew .5s ease-in-out infinite}
 .rcm-tail{transform-box:fill-box;transform-origin:0 100%;animation:rcm-wag .35s ease-in-out infinite}
+.rcm-walk{animation:rcm-walk 14s ease-in-out infinite}
+.rcm-face{transform-box:fill-box;transform-origin:50% 50%;animation:rcm-face 14s linear infinite}
 @keyframes rcm-bob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-1.5px) rotate(-.5deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-1px) rotate(.35deg)}}
 @keyframes rcm-dash{to{transform:translateX(-24px)}}
 @keyframes rcm-ghost{0%,100%{opacity:.65}50%{opacity:1}}
@@ -42,6 +44,8 @@
 @keyframes rcm-fly{0%,100%{transform:translate(0,0)}25%{transform:translate(4px,-3px)}50%{transform:translate(-2px,-5px)}75%{transform:translate(-4px,-1px)}}
 @keyframes rcm-stink{0%{opacity:0;transform:translateY(2px)}50%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 @keyframes rcm-chew{0%,100%{transform:translateY(0)}50%{transform:translateY(1.6px)}}
+@keyframes rcm-walk{0%,22%{transform:translateX(0)}30%,52%{transform:translateX(62px)}60%,82%{transform:translateX(116px)}100%{transform:translateX(0)}}
+@keyframes rcm-face{0%,21.9%{transform:scaleX(1)}22%,81.9%{transform:scaleX(-1)}82%,100%{transform:scaleX(1)}}
 @keyframes rcm-wag{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
 @media(max-width:640px){
   .rcm-fab-tip{display:none}
