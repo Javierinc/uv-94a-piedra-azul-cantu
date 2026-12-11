@@ -61,14 +61,19 @@
       "nota": ""
     },
     "2026-12-10": {
-      "estado": "sin_paso_en_turno",
+      "estado": "realizado",
       "verificadoEl": "2026-12-10",
       "observaciones": [
         {
           "fecha": "2026-12-10",
           "hecho": "sin-paso"
+        },
+        {
+          "fecha": "2026-12-11",
+          "hecho": "paso"
         }
-      ]
+      ],
+      "fechaRetiro": "2026-12-11"
     }
   }
 }
