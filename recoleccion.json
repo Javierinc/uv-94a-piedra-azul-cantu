@@ -59,6 +59,16 @@
       "resultado": "quedo_basura",
       "tramo": "",
       "nota": ""
+    },
+    "2026-12-10": {
+      "estado": "sin_paso_en_turno",
+      "verificadoEl": "2026-12-10",
+      "observaciones": [
+        {
+          "fecha": "2026-12-10",
+          "hecho": "sin-paso"
+        }
+      ]
     }
   }
 }
